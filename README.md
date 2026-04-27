@@ -1,6 +1,8 @@
 # codox-md
 
 [![Clojars Project](https://img.shields.io/clojars/v/com.dcj/codox-md.svg)](https://clojars.org/com.dcj/codox-md)
+[![md-docs](https://img.shields.io/badge/md--docs-included-green)](https://github.com/dcj/codox-md)
+[![build-provenance](https://img.shields.io/badge/build--provenance-included-blue)](https://github.com/dcj/build-provenance)
 
 A [Codox](https://github.com/weavejester/codox) writer that generates **Markdown** documentation instead of HTML, designed for embedding API docs in Clojure library JARs as classpath resources.
 
@@ -24,7 +26,7 @@ Clojure libraries ship source in JARs, but not documentation. `codox-md` adds Ma
 :build {:deps {io.github.clojure/tools.build
                {:git/tag "v0.10.10" :git/sha "deedd62"}
                slipset/deps-deploy {:mvn/version "0.2.2"}
-               com.dcj/codox-md {:mvn/version "0.1.0"}}
+               com.dcj/codox-md {:mvn/version "0.2.0"}}
         :ns-default build}
 ```
 
@@ -121,6 +123,20 @@ Create `~/.claude/commands/deps-docs.md` with these capabilities:
 The skill uses the clojure-mcp nREPL eval tool to call `doc.browse` functions. When Claude needs to understand a dependency's API, it can pull the docs directly instead of guessing. This is especially valuable for private or niche libraries that aren't in the model's training data.
 
 See the [deps-docs skill source](https://gist.github.com/dcj/7fda34341c40ac71d7e08bcce7f82aac) for the full implementation.
+
+## Marking your library
+
+If your library embeds Markdown API docs via `codox-md`, advertise it in your README so downstream consumers (and AI assistants) know `(doc.browse/print-doc ...)` and the `/deps-docs` skill will surface it.
+
+Drop this snippet near the top of your README:
+
+````markdown
+[![md-docs](https://img.shields.io/badge/md--docs-included-green)](https://github.com/dcj/codox-md)
+
+This JAR embeds Markdown API documentation at `docs/<group>/<artifact>/` via [codox-md](https://github.com/dcj/codox-md). Browse with [clj-doc-browse](https://github.com/dcj/clj-doc-browse) at the REPL, or the `/deps-docs` skill in [Claude Code](https://claude.com/claude-code).
+````
+
+Use the badge URL verbatim — the convention only works if every consumer's badge links back to this repo, so a clicker lands on documentation explaining what the embedded resources are and how to read them.
 
 ## Related projects
 

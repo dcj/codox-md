@@ -15,7 +15,7 @@ Clojure libraries ship source in JARs, but not documentation. `codox-md` adds Ma
 `codox-md` provides two things:
 
 1. **`codox.writer.markdown`** — A Codox-compatible writer that emits `.md` files instead of HTML
-2. **`codox.md.build`** — A build-time helper that integrates with `clojure -T:build`, using `create-basis` and `DynamicClassLoader` to load your project's dependencies and Codox in-process
+2. **`codox.md.build`** — A build-time helper that integrates with `clojure -T:build`, using `create-basis` and `DynamicClassLoader` to put your project's own dependencies in front of the build JVM, because Codox loads each namespace it documents
 
 ## Quick start
 
@@ -104,7 +104,7 @@ The `:source-uri` option supports these placeholders:
 ## Requirements
 
 - Clojure 1.12+ (uses `DynamicClassLoader` for in-process dep loading)
-- [Codox](https://github.com/weavejester/codox) 0.10.8 (loaded dynamically at build time, not a compile-time dependency)
+- [Codox](https://github.com/weavejester/codox) 0.10.8, a declared dependency since 0.3.0 so that it is on your build's classpath. Before then it was resolved at runtime onto a classloader, which worked in process and failed in a child JVM.
 
 ## AI assistant integration (Claude Code)
 

@@ -1,7 +1,28 @@
 {:paths ["src"]
  :deps {org.clojure/clojure {:mvn/version "1.12.3"}
         ;; tools.build is needed by codox.md.build for create-basis
-        io.github.clojure/tools.build {:git/tag "v0.10.10" :git/sha "deedd62"}}
+        io.github.clojure/tools.build {:git/tag "v0.10.10" :git/sha "deedd62"}
+
+        ;; DECLARED SINCE 0.3.0, AND IT WAS A REAL DEPENDENCY BEFORE THAT.
+        ;; codox.md.build resolved codox itself and pushed it onto a
+        ;; DynamicClassLoader, so a consumer's :build alias never named it and
+        ;; `clojure -Stree` could not show it. That works while doc generation
+        ;; runs IN PROCESS, which is the common shape; it fails in a child JVM,
+        ;; where `require` resolves against the loader already captured and
+        ;; reports "Could not locate codox/main__init.class". The browjure
+        ;; session hit exactly that, running docs in a child to stop a
+        ;; shadow-cljs server holding the build JVM open, and traced it.
+        ;;
+        ;; Declaring it here puts it in the published pom, so a consumer gets
+        ;; codox on the real classpath and the classloader is no longer what
+        ;; makes `(require 'codox.main)` succeed.
+        codox/codox {:mvn/version "0.10.8"}
+
+        ;; PINNED AHEAD OF WHAT CODOX BRINGS. codox 0.10.8 depends on
+        ;; tools.namespace 0.2.11 and a tools.build JVM already has 1.5.0
+        ;; loaded, so the older one must not win. codox.md.build pinned it in
+        ;; its own resolution and that pin has to move here with codox.
+        org.clojure/tools.namespace {:mvn/version "1.5.0"}}
 
  :aliases {:build {:extra-paths ["src"]
                    :deps {io.github.clojure/tools.build
@@ -11,12 +32,11 @@
                    :ns-default build}
 
            :test {:extra-paths ["test"]
-                  :extra-deps {lambdaisland/kaocha {:mvn/version "1.91.1392"}
-                               codox/codox {:mvn/version "0.10.8"}}
+                  ;; codox comes from the root :deps since 0.3.0
+                  :extra-deps {lambdaisland/kaocha {:mvn/version "1.91.1392"}}
                   :main-opts ["-m" "kaocha.runner" "--config-file" "tests.edn"]}
 
            :nrepl {:extra-paths ["dev" "test"]
-                   :extra-deps {nrepl/nrepl {:mvn/version "1.6.0"}
-                                codox/codox {:mvn/version "0.10.8"}}
+                   :extra-deps {nrepl/nrepl {:mvn/version "1.6.0"}}
                    :jvm-opts ["-Djdk.attach.allowAttachSelf"]
                    :main-opts ["-m" "nrepl.cmdline" "--port" "7891"]}}}

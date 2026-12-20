@@ -1,9 +1,19 @@
 (ns codox.md.build
   "Build-time helper for generating Markdown docs into JAR resources.
 
-   Uses tools.build's create-basis to resolve the project's dependencies
-   plus Codox, then loads them into the current JVM via DynamicClassLoader.
-   This lets doc generation run in-process during `clojure -T:build ci`.
+   Uses tools.build's create-basis to resolve the CONSUMING PROJECT's
+   dependencies and source paths, then loads them into the current JVM via
+   DynamicClassLoader. That is what the classloader is for: codox LOADS each
+   namespace it documents, and a `clojure -T:build` JVM has the build alias's
+   dependencies rather than the project's, so the project's own runtime deps
+   have to be put in front of it.
+
+   CODOX ITSELF IS A DECLARED DEPENDENCY SINCE 0.3.0 and no longer arrives
+   that way. Before then this library's pom named Clojure alone while
+   `generate-docs` resolved codox at runtime, so a consumer's `:build` alias
+   never named it and `clojure -Stree` could not show it. In process that
+   worked; in a child JVM `require` resolved against the loader already
+   captured and failed with \"Could not locate codox/main__init.class\".
 
    Usage from build.clj:
      (doc/generate-docs {:lib lib :version version ...})"
@@ -12,10 +22,15 @@
   (:import [clojure.lang DynamicClassLoader]))
 
 (def ^:private codox-deps
-  "Codox + compatible tools.namespace for the project basis.
-   Codox 0.10.8 ships with tools.namespace 0.2.11, but the build JVM
-   (via tools.build) has 1.5.0 already loaded. We pin 1.5.0 to avoid
-   classloading conflicts."
+  "Codox and a compatible tools.namespace, added to the PROJECT's basis.
+
+   Both are declared dependencies of this library since 0.3.0, so a consumer
+   already has them; they are still named here because the basis built below is
+   the consuming project's, and codox has to be reachable from the classloader
+   that loads that project's namespaces as well as from the build's own.
+
+   Codox 0.10.8 depends on tools.namespace 0.2.11 and a tools.build JVM has
+   1.5.0 already loaded, so 1.5.0 is pinned to keep the older one from winning."
   {'codox/codox                       {:mvn/version "0.10.8"}
    'org.clojure/tools.namespace       {:mvn/version "1.5.0"}})
 
@@ -55,7 +70,10 @@
   [{:keys [lib version description source-paths source-uri doc-paths]
     :or {source-paths ["src"] doc-paths ["doc"]}}]
   (load-project-deps! source-paths)
-  ;; Dynamically require codox (now on classloader via create-basis)
+  ;; codox is a declared dependency since 0.3.0, so this resolves against the
+  ;; build's own classpath and no longer depends on load-project-deps! having
+  ;; installed a classloader. That is what makes doc generation work in a child
+  ;; JVM as well as in process.
   (require 'codox.main)
   (let [codox-generate (resolve 'codox.main/generate-docs)
         group          (or (namespace lib) (name lib))

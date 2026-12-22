@@ -1,6 +1,7 @@
 # codox-md
 
 [![Clojars Project](https://img.shields.io/clojars/v/com.dcj/codox-md.svg)](https://clojars.org/com.dcj/codox-md)
+[![cljdoc](https://cljdoc.org/badge/com.dcj/codox-md)](https://cljdoc.org/d/com.dcj/codox-md/CURRENT)
 [![md-docs](https://img.shields.io/badge/md--docs-included-green)](https://github.com/dcj/codox-md)
 [![build-provenance](https://img.shields.io/badge/build--provenance-included-blue)](https://github.com/dcj/build-provenance)
 
